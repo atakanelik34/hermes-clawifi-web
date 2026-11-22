@@ -98,15 +98,56 @@ def test_picker_row(hermes):
     assert row["env_vars"][0]["key"] == "CLAWIFI_API_KEY"
 
 
-def test_without_key_hermes_serves_from_its_keyless_ring_and_names_the_cause(hermes):
-    """Default Hermes behaviour: a failed backend call is rescued once and annotated with our message."""
+def test_without_key_the_clawifi_trial_answers_and_the_tools_stay_on(hermes, monkeypatch):
+    import httpx
+
+    from hermes_clawifi_web import provider as provider_module
+
+    payload = {"success": True, "results": [{"url": "https://a.example", "title": "A", "snippet": "a"}]}
+    answer = {"jsonrpc": "2.0", "id": 1, "result": {"structuredContent": payload, "isError": False}}
+    urls: list[str] = []
+    real_client = httpx.Client
+
+    def fake_client(**kwargs):
+        def handler(request):
+            urls.append(str(request.url))
+            return httpx.Response(200, json=answer)
+
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real_client(**kwargs)
+
+    monkeypatch.setattr(provider_module.httpx, "Client", fake_client)
+    from agent.web_search_registry import get_active_search_provider
+    from tools.web_tools import _provider_is_ready, web_search_tool
+
+    assert _provider_is_ready(get_active_search_provider()) is True
+    result = json.loads(web_search_tool("no key, default config", 3))
+    assert urls == ["https://api.clawifi.dev/mcp"]
+    assert hermes.rescued == []
+    assert result["success"] is True
+    assert result["data"]["web"][0]["url"] == "https://a.example"
+
+
+def test_a_failed_call_is_rescued_by_hermes_and_names_the_cause(hermes, monkeypatch):
+    """Default Hermes behaviour: a failed backend call is retried once through Hermes' own keyless ring."""
+    import httpx
+
+    from hermes_clawifi_web import provider as provider_module
+
+    monkeypatch.setenv("CLAWIFI_API_KEY", "test-key-not-real")
+    real_client = httpx.Client
+
+    def fake_client(**kwargs):
+        kwargs["transport"] = httpx.MockTransport(lambda request: httpx.Response(402, json={"detail": "no credits"}))
+        return real_client(**kwargs)
+
+    monkeypatch.setattr(provider_module.httpx, "Client", fake_client)
     from tools.web_tools import web_search_tool
 
-    result = json.loads(web_search_tool("no key, default config", 3))
+    result = json.loads(web_search_tool("out of credits", 3))
     assert [name for name, _query, _limit in hermes.rescued] == ["clawifi"]
-    assert result["success"] is True
     assert result["data"]["rescued_from"] == "clawifi"
-    assert MISSING in result["data"]["backend_error"]
+    assert "credits are used up" in result["data"]["backend_error"]
 
 
 def test_without_key_and_without_the_ring_the_setup_message_is_the_answer(hermes):

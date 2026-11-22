@@ -30,13 +30,30 @@ def key(monkeypatch):
     monkeypatch.setenv("CLAWIFI_API_KEY", "test-key-not-real")
 
 
+@pytest.fixture
+def no_keyless(monkeypatch):
+    """Hermes config has web.keyless_fallback: false."""
+    monkeypatch.setattr(provider_module, "_keyless_allowed", lambda: False)
+
+
+def rpc_result(payload: dict, *, structured: bool = True, is_error: bool = False) -> dict:
+    result: dict = {"content": [{"type": "text", "text": json.dumps(payload)}], "isError": is_error}
+    if structured:
+        result["structuredContent"] = payload
+    return {"jsonrpc": "2.0", "id": 1, "result": result}
+
+
 # --- identity and availability -------------------------------------------------
 def test_identity_and_capabilities():
     provider = ClawifiWebSearchProvider()
     assert provider.name == "clawifi"
     assert provider.display_name == "Clawifi"
     assert provider.supports_search() and provider.supports_extract()
-    assert provider.is_keyless_available() is False
+    assert provider.is_keyless_available() is True
+
+
+def test_keyless_follows_the_hermes_switch(no_keyless):
+    assert ClawifiWebSearchProvider().is_keyless_available() is False
 
 
 def test_is_available_follows_the_key(monkeypatch):
@@ -51,13 +68,13 @@ def test_is_available_follows_the_key(monkeypatch):
 def test_setup_schema_prompts_for_the_key():
     schema = ClawifiWebSearchProvider().get_setup_schema()
     assert schema["name"] == "Clawifi"
-    assert schema["env_vars"] == [
-        {"key": "CLAWIFI_API_KEY", "prompt": "Clawifi API key", "url": provider_module.SIGNUP_URL}
-    ]
+    (env_var,) = schema["env_vars"]
+    assert env_var["key"] == "CLAWIFI_API_KEY"
+    assert env_var["url"] == provider_module.SIGNUP_URL
 
 
 # --- search ---------------------------------------------------------------------
-def test_search_without_key_makes_no_request():
+def test_search_without_key_makes_no_request(no_keyless):
     provider, seen = make(lambda request: httpx.Response(500))
     result = provider.search("anything")
     assert result == {"success": False, "error": provider_module.MISSING_KEY_ERROR}
@@ -194,7 +211,7 @@ def page(url: str, markdown: str = "# Title\n\nBody", **extra) -> dict:
     }
 
 
-def test_extract_without_key_reports_every_url():
+def test_extract_without_key_reports_every_url(no_keyless):
     provider, seen = make(lambda request: httpx.Response(500))
     result = provider.extract(["https://a.example", "https://b.example"])
     assert [r["url"] for r in result] == ["https://a.example", "https://b.example"]
@@ -266,12 +283,19 @@ def test_extract_unreadable_pages_become_errors(key, status, needle):
     assert entry["content"] == ""
 
 
-def test_extract_keeps_text_of_a_flagged_page(key):
-    """A page flagged thin or blocked that still has text is returned, with the status in metadata."""
+def test_extract_never_returns_challenge_text_as_content(key):
+    """A blocked page usually still has text (the challenge page); it must not reach the model as content."""
     provider, _ = make(lambda request: httpx.Response(200, json=page("https://a.example", content_status="blocked")))
     (entry,) = provider.extract(["https://a.example"])
+    assert "sign-in gate" in entry["error"]
+    assert entry["content"] == ""
+
+
+def test_extract_keeps_a_thin_page(key):
+    provider, _ = make(lambda request: httpx.Response(200, json=page("https://a.example", content_status="thin")))
+    (entry,) = provider.extract(["https://a.example"])
     assert "error" not in entry
-    assert entry["metadata"]["content_status"] == "blocked"
+    assert entry["metadata"]["content_status"] == "thin"
 
 
 def test_extract_failure_envelopes_and_transport_errors(key):
@@ -305,3 +329,67 @@ def test_extract_respects_interrupt(key, monkeypatch):
     (entry,) = provider.extract(["https://a.example"])
     assert entry == {"url": "https://a.example", "title": "", "error": "Interrupted"}
     assert seen == []
+
+
+# --- keyless trial (hosted MCP endpoint, used only without a key) -----------------
+def test_keyless_search_calls_the_mcp_tool():
+    live = load_fixture("search_free.live.json")
+    provider, seen = make(lambda request: httpx.Response(200, json=rpc_result(live)))
+    result = provider.search("python httpx timeout", limit=10)
+    (request,) = seen
+    assert str(request.url) == "https://api.clawifi.dev/mcp"
+    assert "Authorization" not in request.headers
+    assert request.headers["Accept"] == "application/json, text/event-stream"
+    assert request.headers["User-Agent"] == f"hermes-clawifi-web/{__version__}"
+    assert body(request) == {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": "search_free", "arguments": {"query": "python httpx timeout", "max_results": 3}},
+    }
+    assert result["success"] is True
+    assert [row["url"] for row in result["data"]["web"]] == [row["url"] for row in live["results"]]
+    assert "keyless trial" in result["data"]["note"]
+
+
+def test_keyless_search_reads_text_content_when_structured_is_missing():
+    payload = {"success": True, "results": [{"url": "https://a.example", "title": "A", "snippet": "a"}]}
+    provider, _ = make(lambda request: httpx.Response(200, json=rpc_result(payload, structured=False)))
+    assert provider.search("q")["data"]["web"][0]["url"] == "https://a.example"
+
+
+def test_keyless_limit_error_points_at_the_key():
+    answer = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+            "isError": True,
+            "content": [{"type": "text", "text": "Keyless daily limit reached: 50 calls a day per address."}],
+        },
+    }
+    provider, _ = make(lambda request: httpx.Response(200, json=answer))
+    error = provider.search("q")["error"]
+    assert "Keyless daily limit reached" in error
+    assert "CLAWIFI_API_KEY" in error and "https://clawifi.dev/signup" in error
+
+
+def test_keyless_rpc_error_and_sign_in_challenge():
+    rpc_error = {"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "message": "Unknown tool"}}
+    provider, _ = make(lambda request: httpx.Response(200, json=rpc_error))
+    assert provider.search("q") == {"success": False, "error": "Clawifi search failed: Unknown tool"}
+    provider, _ = make(lambda request: httpx.Response(401, json={"detail": "sign in"}))
+    assert "HTTP 401" in provider.search("q")["error"]
+
+
+def test_keyless_extract_calls_fetch_url():
+    provider, seen = make(lambda request: httpx.Response(200, json=rpc_result(page("https://a.example"))))
+    (entry,) = provider.extract(["https://a.example"])
+    assert body(seen[0])["params"] == {"name": "fetch_url", "arguments": {"url": "https://a.example"}}
+    assert "Authorization" not in seen[0].headers
+    assert entry["content"] == "# Title\n\nBody"
+
+
+def test_a_key_always_wins_over_the_trial(key):
+    provider, seen = make(lambda request: httpx.Response(200, json={"success": True, "results": []}))
+    provider.search("q")
+    assert str(seen[0].url).endswith("/search/free")

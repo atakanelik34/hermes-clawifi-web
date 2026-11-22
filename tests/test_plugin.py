@@ -46,7 +46,7 @@ def test_manifest_matches_the_bundled_backend_layout():
     assert manifest["name"] == "web-clawifi"
     assert manifest["kind"] == "backend"
     assert manifest["provides_web_providers"] == ["clawifi"]
-    assert manifest["requires_env"] == ["CLAWIFI_API_KEY"]
+    assert "requires_env" not in manifest  # the key is optional: a required one would switch the keyless trial off
 
 
 def test_init_source_has_no_marker_that_reroutes_the_plugin():

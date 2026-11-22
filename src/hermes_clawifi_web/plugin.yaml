@@ -1,9 +1,7 @@
 name: web-clawifi
 version: 0.1.0
-description: "Clawifi web search + page reading (Markdown). Requires CLAWIFI_API_KEY; a free account has 1,000 credits a month: https://clawifi.dev/signup."
+description: "Clawifi web search + page reading (Markdown). Keyless trial when selected without a key; set CLAWIFI_API_KEY (free account, 1,000 credits a month) for full access: https://clawifi.dev/signup."
 author: ReARC Labs Inc.
 kind: backend
 provides_web_providers:
   - clawifi
-requires_env:
-  - CLAWIFI_API_KEY

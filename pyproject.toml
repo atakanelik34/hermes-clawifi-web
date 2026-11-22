@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hermes-clawifi-web"
+version = "0.1.0"
+description = "Clawifi web search and page reading as a web backend for Hermes Agent."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "ReARC Labs Inc.", email = "support@clawifi.dev" }]
+keywords = ["hermes-agent", "hermes", "plugin", "web-search", "web-extract", "clawifi", "ai-agents", "search-api"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# hermes-agent itself is not a dependency: the plugin is loaded by the Hermes you already run.
+dependencies = ["httpx>=0.27"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "ruamel.yaml>=0.18"]
+
+[project.urls]
+Homepage = "https://clawifi.dev/?utm_source=hermes&utm_medium=integration&utm_campaign=hermes-plugin"
+Documentation = "https://clawifi.dev/docs"
+Repository = "https://github.com/ReARCLabs/hermes-clawifi-web"
+
+[project.entry-points."hermes_agent.plugins"]
+web-clawifi = "hermes_clawifi_web"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+hermes_clawifi_web = ["plugin.yaml", "py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["live: calls the real Clawifi API (needs CLAWIFI_API_KEY and CLAWIFI_LIVE=1)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

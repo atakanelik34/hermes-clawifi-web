@@ -1,0 +1,89 @@
+{
+  "browser_fallback_allowed": false,
+  "cache_hit": false,
+  "errors": [
+    {
+      "code": "free_search_provider_skipped",
+      "details": {
+        "retryable": false
+      },
+      "message": "an engine was skipped"
+    }
+  ],
+  "filters_applied": {},
+  "paid_providers_used": [],
+  "provider": "free_auto",
+  "providers_tried": [
+    "ddg_html"
+  ],
+  "query": "python httpx timeout",
+  "rate_limited": [],
+  "result_count": 3,
+  "results": [
+    {
+      "data": {
+        "artifacts": [],
+        "entity_type": "SearchResult",
+        "rank": 1,
+        "raw_available": false,
+        "retrieved_at": "2026-11-22T22:34:21.569439Z",
+        "snippet": "The write timeout specifies the maximum duration to wait for a chunk of data to be sent (for example, a chunk of the request body). If HTTPX is unable to send data within this time frame, a WriteTimeout exception is raised. The pool timeout specifies the maximum duration to wait for acquiring a connection from the connection pool.",
+        "source": "ddg",
+        "source_url": "https://www.python-httpx.org/advanced/timeouts/",
+        "title": "Timeouts - HTTPX - python-httpx.org",
+        "url": "https://www.python-httpx.org/advanced/timeouts/"
+      },
+      "modified_at": null,
+      "provider": "ddg_html",
+      "published_at": null,
+      "rank": 1,
+      "snippet": "The write timeout specifies the maximum duration to wait for a chunk of data to be sent (for example, a chunk of the request body). If HTTPX is unable to send data within this time frame, a WriteTimeout exception is raised. The pool timeout specifies the maximum duration to wait for acquiring a connection from the connection pool.",
+      "title": "Timeouts - HTTPX - python-httpx.org",
+      "url": "https://www.python-httpx.org/advanced/timeouts/"
+    },
+    {
+      "data": {
+        "artifacts": [],
+        "entity_type": "SearchResult",
+        "rank": 2,
+        "raw_available": false,
+        "retrieved_at": "2026-11-22T22:34:21.569561Z",
+        "snippet": "Learn how to use Python httpx.Timeout() to manage HTTP request timeouts effectively. Perfect for beginners and advanced users alike.",
+        "source": "ddg",
+        "source_url": "https://pytutorial.com/python-httpxtimeout-guide-http-timeouts/",
+        "title": "Python httpx.Timeout () Guide: HTTP Timeouts - PyTutorial",
+        "url": "https://pytutorial.com/python-httpxtimeout-guide-http-timeouts/"
+      },
+      "modified_at": null,
+      "provider": "ddg_html",
+      "published_at": null,
+      "rank": 2,
+      "snippet": "Learn how to use Python httpx.Timeout() to manage HTTP request timeouts effectively. Perfect for beginners and advanced users alike.",
+      "title": "Python httpx.Timeout () Guide: HTTP Timeouts - PyTutorial",
+      "url": "https://pytutorial.com/python-httpxtimeout-guide-http-timeouts/"
+    },
+    {
+      "data": {
+        "artifacts": [],
+        "entity_type": "SearchResult",
+        "rank": 3,
+        "raw_available": false,
+        "retrieved_at": "2026-11-22T22:34:21.569635Z",
+        "snippet": "The problem is that after ~ 150 requests, it starts to timeout urls but when processing the timed out urls separately, it works fine and they get processed. I tried to use aiohttp and got the same results.",
+        "source": "ddg",
+        "source_url": "https://stackoverflow.com/questions/78287675/httpx-requests-timing-out-when-it-shouldnt",
+        "title": "python - Httpx requests timing out when it shouldn't - Stack Overflow",
+        "url": "https://stackoverflow.com/questions/78287675/httpx-requests-timing-out-when-it-shouldnt"
+      },
+      "modified_at": null,
+      "provider": "ddg_html",
+      "published_at": null,
+      "rank": 3,
+      "snippet": "The problem is that after ~ 150 requests, it starts to timeout urls but when processing the timed out urls separately, it works fine and they get processed. I tried to use aiohttp and got the same results.",
+      "title": "python - Httpx requests timing out when it shouldn't - Stack Overflow",
+      "url": "https://stackoverflow.com/questions/78287675/httpx-requests-timing-out-when-it-shouldnt"
+    }
+  ],
+  "retry_after": null,
+  "success": true
+}

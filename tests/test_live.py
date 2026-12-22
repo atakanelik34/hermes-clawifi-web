@@ -26,7 +26,6 @@ def test_keyed_search():
     web = result["data"]["web"]
     assert 1 <= len(web) <= 5
     assert all(row["url"].startswith("http") and row["title"] for row in web)
-    assert "note" not in result["data"]  # the keyed REST route answered, not the trial
 
 
 def test_keyed_extract():

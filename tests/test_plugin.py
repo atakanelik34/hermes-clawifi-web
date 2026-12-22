@@ -8,6 +8,7 @@ import pytest
 
 import hermes_clawifi_web
 from hermes_clawifi_web import ClawifiWebSearchProvider
+from hermes_clawifi_web.provider import SIGNUP_URL
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src" / "hermes_clawifi_web"
@@ -46,7 +47,10 @@ def test_manifest_matches_the_bundled_backend_layout():
     assert manifest["name"] == "web-clawifi"
     assert manifest["kind"] == "backend"
     assert manifest["provides_web_providers"] == ["clawifi"]
-    assert "requires_env" not in manifest  # the key is optional: a required one would switch the keyless trial off
+    (env,) = manifest["requires_env"]  # `hermes plugins install` prompts for it
+    assert env["name"] == "CLAWIFI_API_KEY"
+    assert env["url"] == SIGNUP_URL
+    assert env["secret"] is True
 
 
 def test_init_source_has_no_marker_that_reroutes_the_plugin():
